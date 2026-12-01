@@ -42,8 +42,29 @@ async def test_tool_schemas_and_annotations_are_preserved():
         assert tool.annotations.readOnlyHint is True
         assert "ctx" not in tool.inputSchema["properties"]
     assert tools["register_domain"].annotations.readOnlyHint is False
+    assert tools["create_contact"].inputSchema["properties"]["nic_passport"]["default"] is None
+    assert "nic_passport" not in tools["create_contact"].inputSchema["required"]
     assert tools["get_domain_audit_log"].annotations.readOnlyHint is True
     assert tools["unlock_domain"].annotations.destructiveHint is True
+
+
+async def test_contact_identity_is_forwarded_to_backend():
+    received = []
+
+    def backend(request):
+        import json
+        received.append(json.loads(request.content))
+        return httpx.Response(200, json={"handle": "TEST1234-AT", "nic_passport": "N1234567"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(backend)) as client:
+        mcp = build_mcp_server(api=BackendClient(Settings(_env_file=None), http_client=client))
+        result = await mcp._tool_manager.get_tool("create_contact").fn(
+            ctx=context(), name="Test Contact", email="test@example.net", address="Test 1",
+            city="Vienna", state="Vienna", country="AT", postal_code="1010",
+            phone_country_code="43", phone_number="1234567", nic_passport="N1234567",
+        )
+    assert received[0]["arguments"]["nic_passport"] == "N1234567"
+    assert result["nic_passport"] == "N1234567"
 
 
 async def test_bearer_and_agent_identity_forwarded_with_datetime_arguments():

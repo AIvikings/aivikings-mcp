@@ -126,7 +126,7 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
         return await api.call("list_contact_states", ctx, {"country": country})
 
     @mcp.tool(
-        description="Create a reusable contact for domain registration. Use list_contact_countries and list_contact_states to choose valid country and state names. The returned handle can be passed to register_domain and reused for multiple domains. When handle is omitted, it is generated from the company initials (or contact-name initials), four digits, and the country code.",
+        description="Create a reusable contact for domain registration. Use list_contact_countries and list_contact_states to choose valid country and state names. The returned handle can be passed to register_domain and reused for multiple domains. Provide nic_passport to save an optional NIC or passport number on the contact. When handle is omitted, it is generated from the company initials (or contact-name initials), four digits, and the country code.",
         annotations=additive_external_write,
     )
     async def create_contact(
@@ -143,6 +143,7 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
         handle: str | None = None,
         organization: str | None = None,
         address_line_2: str | None = None,
+        nic_passport: str | None = None,
         default_registrant: bool = False,
         default_admin: bool = False,
         default_technical: bool = False,
@@ -163,6 +164,7 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
                 "phone_number": phone_number,
                 "handle": handle,
                 "organization": organization,
+                "nic_passport": nic_passport,
                 "address_line_2": address_line_2,
                 "default_registrant": default_registrant,
                 "default_admin": default_admin,
