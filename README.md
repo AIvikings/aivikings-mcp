@@ -96,6 +96,7 @@ Once connected, ask your assistant:
 - "Point the root of nightowlanalytics.com to 203.0.113.10 and add a www CNAME."
 - "Show my domains with their status and expiry dates."
 - "Put a calm blue cover on my vik.bio page."
+- "Show my latest Bluesky post on my vik.bio page: https://bsky.app/profile/..."
 - "Add this PDF menu to my vik.bio page: https://example.com/menu.pdf"
 
 ## Tools
@@ -107,7 +108,7 @@ Once connected, ask your assistant:
 | Domain management | `get_domain_status`, `list_domains`, `update_nameservers`, `lock_domain`, `unlock_domain`, `get_transfer_auth_code`, `regenerate_transfer_auth_code`, `get_domain_audit_log` |
 | DNS | `list_dns_records`, `add_dns_record`, `configure_dns_record`, `update_dns_record`, `delete_dns_record` |
 | Contacts | `create_contact`, `get_contact`, `list_contacts`, `list_domain_registration_contacts`, `assign_domain_registration_contact_roles`, `remove_domain_registration_contact_roles`, `update_registrant_contact`, `list_contact_countries`, `list_contact_states` |
-| vik.bio pages | `list_vikbio_pages`, `get_vikbio_page`, `set_vikbio_cover`, `remove_vikbio_cover`, `add_vikbio_document`, `update_vikbio_document`, `replace_vikbio_document_file`, `remove_vikbio_document` |
+| vik.bio pages | `list_vikbio_pages`, `get_vikbio_page`, `set_vikbio_cover`, `remove_vikbio_cover`, `add_vikbio_link`, `update_vikbio_link`, `remove_vikbio_link`, `add_vikbio_document`, `update_vikbio_document`, `replace_vikbio_document_file`, `remove_vikbio_document` |
 | Account | `get_current_user`, `get_prepaid_balance`, `get_customer` |
 
 Full descriptions and parameters: [tool reference](https://aivikings.ai/docs/mcp/).
