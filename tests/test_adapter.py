@@ -25,7 +25,7 @@ def context(token="customer-token"):
 
 async def test_tool_schemas_and_annotations_are_preserved():
     tools = {tool.name: tool for tool in await build_mcp_server().list_tools()}
-    assert len(tools) == 38
+    assert len(tools) == 42
     for tool in tools.values():
         annotations = tool.model_dump(mode="json", exclude_none=True)["annotations"]
         for hint in ("readOnlyHint", "openWorldHint", "destructiveHint"):
@@ -50,6 +50,11 @@ async def test_tool_schemas_and_annotations_are_preserved():
     assert tools["set_vikbio_cover"].annotations.destructiveHint is True
     assert tools["remove_vikbio_cover"].annotations.destructiveHint is True
     assert tools["list_vikbio_pages"].annotations.destructiveHint is False
+    assert tools["add_vikbio_document"].inputSchema["required"] == ["handle", "file_url"]
+    assert tools["add_vikbio_document"].annotations.destructiveHint is False
+    for name in ("update_vikbio_document", "replace_vikbio_document_file", "remove_vikbio_document"):
+        assert "document_id" in tools[name].inputSchema["required"]
+        assert tools[name].annotations.destructiveHint is True
 
 
 async def test_contact_identity_is_forwarded_to_backend():
@@ -87,6 +92,29 @@ async def test_vikbio_cover_is_forwarded_with_its_position():
     assert path == "/v1/mcp/tools/set_vikbio_cover"
     assert b'"preset":"fjord"' in content
     assert b'"focus_y":0' in content
+
+
+async def test_vikbio_document_tools_are_forwarded():
+    received = {}
+
+    def backend(request):
+        received[request.url.path.rsplit("/", 1)[1]] = request.content
+        return httpx.Response(200, json={"ok": True})
+
+    document = {"handle": "maya", "document_id": "doc-1"}
+    async with httpx.AsyncClient(transport=httpx.MockTransport(backend)) as client:
+        mcp = build_mcp_server(api=BackendClient(Settings(_env_file=None), http_client=client))
+        for name, arguments in (
+            ("add_vikbio_document", {"handle": "maya", "file_url": "https://x.example/a.pdf"}),
+            ("update_vikbio_document", {**document, "visible": False}),
+            ("replace_vikbio_document_file", {**document, "file_url": "https://x.example/b.pdf"}),
+            ("remove_vikbio_document", document),
+        ):
+            await mcp._tool_manager.get_tool(name).fn(ctx=context(), **arguments)
+    assert b'"file_url":"https://x.example/a.pdf"' in received["add_vikbio_document"]
+    assert b'"visible":false' in received["update_vikbio_document"]
+    assert b'"document_id":"doc-1"' in received["replace_vikbio_document_file"]
+    assert b'"document_id":"doc-1"' in received["remove_vikbio_document"]
 
 
 async def test_bearer_and_agent_identity_forwarded_with_datetime_arguments():
@@ -164,7 +192,7 @@ async def test_discovery_challenge_and_authentication():
                     json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
                 )
                 assert discovered.status_code == 200
-                assert len(discovered.json()["result"]["tools"]) == 38
+                assert len(discovered.json()["result"]["tools"]) == 42
                 mixed_batch = await client.post(
                     "/mcp", json=[{"method": "tools/list"}, {"method": "tools/call"}]
                 )
