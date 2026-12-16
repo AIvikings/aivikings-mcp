@@ -25,7 +25,7 @@ def context(token="customer-token"):
 
 async def test_tool_schemas_and_annotations_are_preserved():
     tools = {tool.name: tool for tool in await build_mcp_server().list_tools()}
-    assert len(tools) == 42
+    assert len(tools) == 45
     for tool in tools.values():
         annotations = tool.model_dump(mode="json", exclude_none=True)["annotations"]
         for hint in ("readOnlyHint", "openWorldHint", "destructiveHint"):
@@ -50,6 +50,11 @@ async def test_tool_schemas_and_annotations_are_preserved():
     assert tools["set_vikbio_cover"].annotations.destructiveHint is True
     assert tools["remove_vikbio_cover"].annotations.destructiveHint is True
     assert tools["list_vikbio_pages"].annotations.destructiveHint is False
+    assert tools["add_vikbio_link"].inputSchema["required"] == ["handle", "url"]
+    assert tools["add_vikbio_link"].annotations.destructiveHint is False
+    for name in ("update_vikbio_link", "remove_vikbio_link"):
+        assert tools[name].inputSchema["required"] == ["handle", "link_id"]
+        assert tools[name].annotations.destructiveHint is True
     assert tools["add_vikbio_document"].inputSchema["required"] == ["handle", "file_url"]
     assert tools["add_vikbio_document"].annotations.destructiveHint is False
     for name in ("update_vikbio_document", "replace_vikbio_document_file", "remove_vikbio_document"):
@@ -92,6 +97,27 @@ async def test_vikbio_cover_is_forwarded_with_its_position():
     assert path == "/v1/mcp/tools/set_vikbio_cover"
     assert b'"preset":"fjord"' in content
     assert b'"focus_y":0' in content
+
+
+async def test_vikbio_link_tools_are_forwarded():
+    received = {}
+
+    def backend(request):
+        received[request.url.path.rsplit("/", 1)[1]] = request.content
+        return httpx.Response(200, json={"ok": True})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(backend)) as client:
+        mcp = build_mcp_server(api=BackendClient(Settings(_env_file=None), http_client=client))
+        for name, arguments in (
+            ("add_vikbio_link", {"url": "https://x.example", "show_on_page": True, "show_from": datetime(2027, 1, 1, tzinfo=timezone.utc)}),
+            ("update_vikbio_link", {"link_id": "link-1", "highlight": False}),
+            ("remove_vikbio_link", {"link_id": "link-1"}),
+        ):
+            await mcp._tool_manager.get_tool(name).fn(ctx=context(), handle="maya", **arguments)
+    assert b'"show_on_page":true' in received["add_vikbio_link"]
+    assert b'"show_from":"2027-01-01T00:00:00Z"' in received["add_vikbio_link"]
+    assert b'"highlight":false' in received["update_vikbio_link"]
+    assert b'"link_id":"link-1"' in received["remove_vikbio_link"]
 
 
 async def test_vikbio_document_tools_are_forwarded():
@@ -192,7 +218,7 @@ async def test_discovery_challenge_and_authentication():
                     json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
                 )
                 assert discovered.status_code == 200
-                assert len(discovered.json()["result"]["tools"]) == 42
+                assert len(discovered.json()["result"]["tools"]) == 45
                 mixed_batch = await client.post(
                     "/mcp", json=[{"method": "tools/list"}, {"method": "tools/call"}]
                 )
