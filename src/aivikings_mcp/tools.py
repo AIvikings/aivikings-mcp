@@ -78,7 +78,7 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
         return await api.call("get_vikbio_page", ctx, {"handle": handle})
 
     @mcp.tool(
-        description="Set or adjust the cover, the banner across the top of a vik.bio page. Goes live at once and replaces the current cover; a replaced picture is deleted. Send one source: image_url (public https PNG, JPG or WebP under 2 MB, about 1920 px wide because it is not resized), preset (dawn, dusk, fjord, forest, aurora, clay, mist or ink) or colors (2 or 3 hex colours for a gradient). Or send no source to adjust the current cover. focus_x and focus_y (0-100) are the part of the picture that stays visible, from the left and top; darken is 0-80 percent; blur is 0-20 px. Only use pictures the user has the right to use. Requires pages:write."
+        description="Set or adjust the cover, the banner across the top of a vik.bio page. Goes live at once and replaces the current cover; a replaced picture is deleted. Send one source: image_url (public https PNG, JPG or WebP under 2 MB, about 1920 px wide because it is not resized), preset (a drawn design), photo (a ready-made photo, free to use) or colors (2 or 3 hex colours for a gradient). Or send no source to adjust the current cover. Presets in the page's own colours, which change along with them: soft-blend, soft-glow, soft-horizon, mesh-cloud, mesh-silk, mesh-deep, wave-calm, wave-lines, geo-circles, geo-facets and photo-duo (with the profile photo in two colours, if the page has one). keep_colors: true keeps their colours as they are now; false lets them follow the page again. Presets with fixed colours: dawn, dusk, fjord, forest, aurora, clay, mist and ink. Photos: clouds, dunes, fog (forest), beach, shore, water, lights (city, blurred), paint, yellow (with pencils), skyline (at dusk), city (from above, at night) and desk. focus_x and focus_y (0-100) are the part of the picture that stays visible, from the left and top; a photo starts at a good spot by itself. zoom (1-3) and flip (mirror) work for pictures and photos. darken is 0-80 percent; blur is 0-20 px. Only use pictures the user has the right to use. Requires pages:write."
         + vikbio_refusals,
         annotations=destructive_external_write,
     )
@@ -87,11 +87,15 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
         handle: str,
         image_url: str | None = None,
         preset: str | None = None,
+        photo: str | None = None,
         colors: list[str] | None = None,
         focus_x: int | None = None,
         focus_y: int | None = None,
         darken: int | None = None,
         blur: int | None = None,
+        zoom: float | None = None,
+        flip: bool | None = None,
+        keep_colors: bool | None = None,
     ) -> dict[str, Any]:
         return await api.call(
             "set_vikbio_cover",
@@ -100,11 +104,15 @@ def register_tools(mcp: FastMCP, api: BackendClient) -> None:
                 "handle": handle,
                 "image_url": image_url,
                 "preset": preset,
+                "photo": photo,
                 "colors": colors,
                 "focus_x": focus_x,
                 "focus_y": focus_y,
                 "darken": darken,
                 "blur": blur,
+                "zoom": zoom,
+                "flip": flip,
+                "keep_colors": keep_colors,
             },
         )
 
