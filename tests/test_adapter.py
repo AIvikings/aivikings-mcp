@@ -93,10 +93,15 @@ async def test_vikbio_cover_is_forwarded_with_its_position():
         await mcp._tool_manager.get_tool("set_vikbio_cover").fn(
             ctx=context(), handle="maya", preset="fjord", focus_y=0
         )
+        await mcp._tool_manager.get_tool("set_vikbio_cover").fn(
+            ctx=context(), handle="maya", photo="fog", zoom=1.5, flip=False, keep_colors=False
+        )
     path, content = received[0]
     assert path == "/v1/mcp/tools/set_vikbio_cover"
     assert b'"preset":"fjord"' in content
     assert b'"focus_y":0' in content
+    for part in (b'"photo":"fog"', b'"zoom":1.5', b'"flip":false', b'"keep_colors":false'):
+        assert part in received[1][1]
 
 
 async def test_vikbio_link_tools_are_forwarded():
