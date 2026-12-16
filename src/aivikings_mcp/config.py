@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     mcp_port: int = 8081
     mcp_path: str = "/mcp"
     mcp_request_timeout_seconds: float = 120.0
-    oauth_scopes: str = "openid email profile domains:read domains:write domains:transfer billing:read audit:read contacts:read contacts:write offline_access"
+    oauth_scopes: str = "openid email profile domains:read domains:write domains:transfer billing:read audit:read contacts:read contacts:write pages:read pages:write offline_access"
 
     @field_validator("api_base_url", "public_api_base_url", "mcp_url")
     @classmethod
