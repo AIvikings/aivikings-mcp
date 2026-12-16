@@ -25,7 +25,7 @@ def context(token="customer-token"):
 
 async def test_tool_schemas_and_annotations_are_preserved():
     tools = {tool.name: tool for tool in await build_mcp_server().list_tools()}
-    assert len(tools) == 34
+    assert len(tools) == 38
     for tool in tools.values():
         annotations = tool.model_dump(mode="json", exclude_none=True)["annotations"]
         for hint in ("readOnlyHint", "openWorldHint", "destructiveHint"):
@@ -46,6 +46,10 @@ async def test_tool_schemas_and_annotations_are_preserved():
     assert "nic_passport" not in tools["create_contact"].inputSchema["required"]
     assert tools["get_domain_audit_log"].annotations.readOnlyHint is True
     assert tools["unlock_domain"].annotations.destructiveHint is True
+    assert tools["set_vikbio_cover"].inputSchema["required"] == ["handle"]
+    assert tools["set_vikbio_cover"].annotations.destructiveHint is True
+    assert tools["remove_vikbio_cover"].annotations.destructiveHint is True
+    assert tools["list_vikbio_pages"].annotations.destructiveHint is False
 
 
 async def test_contact_identity_is_forwarded_to_backend():
@@ -65,6 +69,24 @@ async def test_contact_identity_is_forwarded_to_backend():
         )
     assert received[0]["arguments"]["nic_passport"] == "N1234567"
     assert result["nic_passport"] == "N1234567"
+
+
+async def test_vikbio_cover_is_forwarded_with_its_position():
+    received = []
+
+    def backend(request):
+        received.append((request.url.path, request.content))
+        return httpx.Response(200, json={"ok": True})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(backend)) as client:
+        mcp = build_mcp_server(api=BackendClient(Settings(_env_file=None), http_client=client))
+        await mcp._tool_manager.get_tool("set_vikbio_cover").fn(
+            ctx=context(), handle="maya", preset="fjord", focus_y=0
+        )
+    path, content = received[0]
+    assert path == "/v1/mcp/tools/set_vikbio_cover"
+    assert b'"preset":"fjord"' in content
+    assert b'"focus_y":0' in content
 
 
 async def test_bearer_and_agent_identity_forwarded_with_datetime_arguments():
@@ -142,7 +164,7 @@ async def test_discovery_challenge_and_authentication():
                     json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
                 )
                 assert discovered.status_code == 200
-                assert len(discovered.json()["result"]["tools"]) == 34
+                assert len(discovered.json()["result"]["tools"]) == 38
                 mixed_batch = await client.post(
                     "/mcp", json=[{"method": "tools/list"}, {"method": "tools/call"}]
                 )
